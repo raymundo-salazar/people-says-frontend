@@ -54,6 +54,8 @@ import {
 import type { DeviceType } from "./components/atoms"
 import { GameSetupStep, QuestionsStep, RoundsStep, TeamsStep } from "./components/setup-wizard"
 import type { SetupCategory, SetupModeOption, SetupQuestion } from "./components/setup-wizard"
+import { PublicDisplay } from "./components/PublicDisplay"
+import type { SetupTheme } from "./components/theme"
 import { cx } from "./lib/cx"
 
 type Screen =
@@ -74,12 +76,14 @@ type Screen =
   | "buzzer"
   | "steal"
 type Mode = "classic" | "auto"
+type GameTheme = SetupTheme
 type DeviceRole = "host" | "display" | "blue_button" | "red_button" | "pending"
 type Team = { name: string; color: "blue" | "red"; players: string[] }
 type RoundDraft = { answerCount: string; multiplier: 1 | 2 | 3 }
 type CreateDraft = {
   gameName: string
   mode: Mode
+  theme: GameTheme
   teams: Team[]
   rounds: RoundDraft[]
   selectedCategoryIds: number[]
@@ -637,6 +641,7 @@ export default function App() {
     screenFromLocation() === "home" ? (savedCreateDraft.screen ?? "home") : screenFromLocation()
   )
   const [mode, setMode] = useState<Mode>(savedCreateDraft.mode ?? "classic")
+  const [gameTheme, setGameTheme] = useState<GameTheme>(savedCreateDraft.theme ?? "classic")
   const [state, setState] = useState<State>(defaultState)
   const [gameName, setGameName] = useState(savedCreateDraft.gameName ?? "")
   const [categories, setCategories] = useState<SetupCategory[]>([])
@@ -757,6 +762,7 @@ export default function App() {
       JSON.stringify({
         gameName,
         mode,
+        theme: gameTheme,
         teams,
         rounds,
         selectedCategoryIds,
@@ -764,7 +770,17 @@ export default function App() {
         screen,
       })
     )
-  }, [roomCode, screen, gameName, mode, teams, rounds, selectedCategoryIds, selectedQuestions])
+  }, [
+    roomCode,
+    screen,
+    gameName,
+    mode,
+    gameTheme,
+    teams,
+    rounds,
+    selectedCategoryIds,
+    selectedQuestions,
+  ])
   useEffect(() => {
     setCategoriesLoading(true)
     setCategoriesError("")
@@ -989,10 +1005,12 @@ export default function App() {
     })
     const receive = (payload: {
       state?: State
+      theme?: GameTheme
       activeTeam?: "blue" | "red" | null
       activePlayer?: { id: number; name: string; team: "blue" | "red" } | null
       devices?: Array<{ id?: string; role: string; name?: string; deviceType?: DeviceType }>
     }) => {
+      if (payload.theme) setGameTheme(payload.theme)
       if (payload.activeTeam !== undefined) {
         setActiveTeam(payload.activeTeam)
         if (payload.activeTeam === null) setBuzzerWinner(null)
@@ -1149,6 +1167,7 @@ export default function App() {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error)
         setGameName(data.name ?? "La gente dice")
+        setGameTheme(data.theme ?? "classic")
         setActiveTeam(data.activeTeam ?? null)
         setState((old) => ({
           ...old,
@@ -1194,6 +1213,24 @@ export default function App() {
       })
   }, [screen, joinStage, joinCode, roomCode])
   useEffect(() => {
+    if (!roomCode || !["host", "display", "buzzer"].includes(screen)) return
+    fetch(`${api}/api/rooms/${roomCode}/state`, {
+      headers: hostToken ? { "x-host-token": hostToken } : undefined,
+    })
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error)
+        setGameTheme(data.theme ?? "classic")
+        setActiveTeam(data.activeTeam ?? null)
+        setState((old) => ({
+          ...old,
+          ...data.state,
+          activeTeam: data.activeTeam ?? data.state.activeTeam,
+        }))
+      })
+      .catch(() => undefined)
+  }, [api, hostToken, roomCode, screen])
+  useEffect(() => {
     if (
       screen !== "join" ||
       (joinStage !== "role" && !pendingRegistered) ||
@@ -1226,6 +1263,7 @@ export default function App() {
         if (!response.ok) throw new Error(data.error)
         setGameName(data.name ?? "")
         setMode(data.mode)
+        setGameTheme(data.theme ?? "classic")
         setActiveTeam(data.activeTeam ?? null)
         setState((old) => ({ ...old, ...data.state }))
         if (data.state?.teams) {
@@ -1286,6 +1324,7 @@ export default function App() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           mode,
+          theme: gameTheme,
           name: gameName.trim() || undefined,
           rounds: rounds.map((round) => ({
             answerCount: Number(round.answerCount),
@@ -1303,6 +1342,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.error)
       setRoomCode(data.code)
       setHostToken(data.hostToken)
+      setGameTheme(data.theme ?? gameTheme)
       setDeviceToken(data.deviceToken)
       localStorage.setItem("people-says-device-token", data.deviceToken)
       sessionStorage.setItem("people-says-device-token", data.deviceToken)
@@ -1338,11 +1378,12 @@ export default function App() {
       const response = await fetch(`${api}/api/rooms/${roomCode}`, {
         method: "PATCH",
         headers: { "content-type": "application/json", "x-host-token": hostToken },
-        body: JSON.stringify({ name: gameName.trim(), mode }),
+        body: JSON.stringify({ name: gameName.trim(), mode, theme: gameTheme }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error)
       setMode(data.mode)
+      setGameTheme(data.theme ?? gameTheme)
       setScreen("teams")
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar la configuración")
@@ -1381,9 +1422,11 @@ export default function App() {
     if (!validRounds) return
     setLoadingAction("rounds")
     if (!roomCode) {
-      setLoadingAction(null)
-      await prepareQuestions()
-      setLoadingAction(null)
+      try {
+        await prepareQuestions()
+      } finally {
+        setLoadingAction(null)
+      }
       return
     }
     try {
@@ -1578,6 +1621,7 @@ export default function App() {
       const data = await response.json()
       if (!response.ok) throw new Error("La sala no existe o ya no está disponible.")
       setRoomCode(code)
+      setGameTheme(data.theme ?? "classic")
       setState((old) => ({ ...old, ...data.state }))
       setJoinRoute("name")
     } catch (e) {
@@ -1838,7 +1882,7 @@ export default function App() {
             style={{ animationDelay: "2.75s", animationDuration: "2.75s" }}
           >
             <div className="text-center">
-              <strong className="block font-mono text-6xl font-black tabular-nums text-amber-300 drop-shadow-[3px_4px_0_rgba(120,53,15,0.65)] sm:text-8xl">
+              <strong className="block font-mono text-6xl font-black tabular-nums text-amber-300 drop-shadow-[3px_4px_0_var(--theme-shadow-amber-text)] sm:text-8xl">
                 <AnimatedNumber value={finalWinnerScore} padStart={2} />
               </strong>
               <span className="text-xs font-black uppercase tracking-[.24em] text-amber-100/80">
@@ -2003,12 +2047,14 @@ export default function App() {
           editing={isEditLocation()}
           gameName={gameName}
           mode={mode}
+          theme={gameTheme}
           modes={modes}
           valid={validGameSetup}
           loading={loadingAction === "create"}
           error={error}
           onGameNameChange={setGameName}
           onModeChange={setMode}
+          onThemeChange={setGameTheme}
           onContinue={saveGameConfig}
           categories={categories}
           categoriesLoading={categoriesLoading}
@@ -3475,7 +3521,7 @@ export default function App() {
                     !manualActiveTeam &&
                       "shadow-lg hover:-translate-y-1 hover:scale-[1.02] hover:brightness-105 hover:shadow-xl active:translate-y-1 active:scale-[0.98] active:border-b-0 active:shadow-md",
                     manualActiveTeam === "blue" &&
-                      "translate-y-1 scale-[0.98] border-b-0 shadow-[0_0_30px_rgba(37,99,235,0.75)] disabled:opacity-100"
+                      "translate-y-1 scale-[0.98] border-b-0 shadow-[0_0_30px_var(--team-shadow-blue-75)] disabled:opacity-100"
                   )}
                   disabled={
                     !["faceoff", "tiebreaker", "decision", "steal"].includes(state.phase) ||
@@ -3501,7 +3547,7 @@ export default function App() {
                     !manualActiveTeam &&
                       "shadow-lg hover:-translate-y-1 hover:scale-[1.02] hover:brightness-105 hover:shadow-xl active:translate-y-1 active:scale-[0.98] active:border-b-0 active:shadow-md",
                     manualActiveTeam === "red" &&
-                      "translate-y-1 scale-[0.98] border-b-0 shadow-[0_0_30px_rgba(220,38,38,0.75)] disabled:opacity-100"
+                      "translate-y-1 scale-[0.98] border-b-0 shadow-[0_0_30px_var(--team-shadow-red-75)] disabled:opacity-100"
                   )}
                   disabled={
                     !["faceoff", "tiebreaker", "decision"].includes(state.phase) ||
@@ -3631,303 +3677,35 @@ export default function App() {
     )
   if (screen === "display")
     return (
-      <div className="public-display relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 px-5 py-10 text-white">
-        {stealBanner}
-        {specialRoundBanner}
-        {finalWinnerBanner}
-        {roundResultBanner}
-        <Button
-          ghost
-          ariaLabel="Salir de la partida"
-          className="fixed right-3 top-3 z-20 p-2 text-white/40 hover:bg-white/10 hover:text-white"
-          onClick={() => setShowLeaveDisplayDialog(true)}
-        >
-          <LogOut size={16} aria-hidden="true" />
-        </Button>
-        {publicStrikeVisible && (
-          <div className="public-strike-overlay pointer-events-auto fixed inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-md">
-            <div
-              className="public-strike-animation flex items-center justify-center gap-3 text-red-600"
-              aria-label="Strike registrado"
-            >
-              {Array.from({ length: strikeOverlayCount }, (_, index) => (
-                <SquareX key={index} size={140} strokeWidth={1.5} />
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="display-floating-accent display-floating-accent-right pointer-events-none absolute -right-40 -top-48 size-[480px] rounded-full border-[65px] border-white/5" />
-        <div className="display-floating-accent display-floating-accent-left pointer-events-none absolute -bottom-36 -left-28 size-[360px] rounded-full border-[50px] border-white/5" />
-        <div className="relative z-10 mx-auto w-full max-w-7xl">
-          <div className="flex justify-end">{pauseControl}</div>
-          {state.phase === "final" && (
-            <section className="mx-auto w-full max-w-2xl rounded-2xl border border-white/20 bg-black/20 px-6 py-8 text-center shadow-lg">
-              <p className="text-xs font-black uppercase tracking-[.24em] text-amber-100/80">
-                Ronda {String(state.roundIndex + 1).padStart(2, "0")}
-              </p>
-              <p className="mt-4 text-xs font-bold uppercase tracking-widest text-white/60">
-                Equipo ganador
-              </p>
-              <h1
-                className={cx(
-                  "mt-2 text-4xl font-black sm:text-6xl",
-                  roundWinner === "blue" ? "text-blue-200" : "text-red-200"
-                )}
-              >
-                {roundWinnerName}
-              </h1>
-              <p className="mt-5 text-sm font-semibold uppercase tracking-widest text-white/60">
-                Puntos ganados
-              </p>
-              <strong className="mt-1 block font-mono text-6xl font-black tabular-nums text-amber-300 sm:text-8xl">
-                +<AnimatedNumber value={roundPointsWon} padStart={2} />
-              </strong>
-              <div className="mt-8 grid grid-cols-2 gap-3 text-left">
-                <div className="rounded-xl bg-blue-900/60 p-4">
-                  <p className="text-xs font-bold text-blue-100">{teams[0].name}</p>
-                  <strong className="mt-1 block font-mono text-3xl font-black tabular-nums text-white">
-                    <AnimatedNumber value={blue} padStart={2} />
-                  </strong>
-                </div>
-                <div className="rounded-xl bg-red-900/60 p-4">
-                  <p className="text-xs font-bold text-red-100">{teams[1].name}</p>
-                  <strong className="mt-1 block font-mono text-3xl font-black tabular-nums text-white">
-                    <AnimatedNumber value={red} padStart={2} />
-                  </strong>
-                </div>
-              </div>
-            </section>
-          )}
-          <div className="grid w-full items-center gap-4 lg:grid-cols-[1fr_5fr_1fr]">
-            <div
-              className={cx(
-                "mb-4 rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-4 text-center shadow-[0_10px_34px_rgba(0,0,0,0.38)] backdrop-blur-sm transition duration-300",
-                faceoffFirstTeam === "blue"
-                  ? "z-10 scale-[1.2] -translate-x-4 bg-blue-600 shadow-[0_0_42px_rgba(37,99,235,0.75)]"
-                  : faceoffFirstTeam === "red"
-                    ? "scale-90 translate-x-2 opacity-30"
-                    : ""
-              )}
-            >
-              <p className="text-sm font-black uppercase tracking-wide text-blue-100">
-                {state.teams[0].name}
-              </p>
-              <strong className="block font-mono text-3xl font-black leading-none tabular-nums text-white sm:text-5xl lg:text-6xl">
-                <AnimatedNumber value={blue} padStart={2} />
-              </strong>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50">
-                Puntos
-              </p>
-            </div>
-            <div>
-              <div className="mb-4 flex justify-center">
-                <div className="w-fit rounded-2xl border border-white/20 bg-black/20 px-4 py-4 text-center shadow-lg">
-                  <strong className="block font-mono text-6xl font-black leading-none tabular-nums tracking-tight text-amber-300 sm:text-7xl lg:text-8xl">
-                    <AnimatedNumber value={multipliedRoundPoints} padStart={2} />
-                  </strong>
-                  <p className="text-[10px] font-black uppercase tracking-[.24em] text-amber-100/80 sm:text-xs">
-                    Ronda {String(state.roundIndex + 1).padStart(2, "0")}
-                    {roundMultiplier > 1 && ` · x${roundMultiplier}`}
-                  </p>
-                </div>
-              </div>
-              <div className="mb-4 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 px-4 py-4 text-center shadow-xl shadow-black/25 ring-1 ring-amber-200/20">
-                <p className="text-xl font-black text-white sm:text-2xl">{state.questionPrompt}</p>
-              </div>
-              <div className="mb-4 rounded-2xl border border-white/20 bg-black/20 px-4 py-4 text-center shadow-lg">
-                <div
-                  className="grid gap-2 sm:grid-flow-col sm:grid-cols-2"
-                  style={{ gridTemplateRows: `repeat(${answerColumnRows}, minmax(0, 1fr))` }}
-                >
-                  {answers.length === 0 &&
-                    [0, 1, 2, 3, 4].map((index) => (
-                      <Skeleton key={`answer-skeleton-${index}`} className="h-16 bg-white/10" />
-                    ))}
-                  {answers.map((answer, index) => {
-                    const visible = revealed.includes(index)
-                    return (
-                      <div
-                        key={`${answer.text}-${index}`}
-                        className="min-h-[60px] [perspective:900px] sm:min-h-[72px]"
-                      >
-                        <div
-                          className={cx(
-                            "relative size-full min-h-[60px] [transform-style:preserve-3d] sm:min-h-[72px]",
-                            visible && "[transform:rotateX(180deg)]",
-                            publicAnswerFlipIndex === index && "public-answer-flip"
-                          )}
-                        >
-                          <div className="absolute inset-0 flex items-stretch overflow-hidden rounded-xl border border-white/20 bg-black/20 shadow-md [backface-visibility:hidden]">
-                            <div className="grid w-full place-items-center font-mono text-sm font-black tabular-nums text-amber-200 sm:text-4xl">
-                              {String(index + 1).padStart(2, "0")}
-                            </div>
-                          </div>
-                          <div className="absolute inset-0 flex items-stretch overflow-hidden rounded-xl border border-amber-200/60 bg-white/20 shadow-md [backface-visibility:hidden] [transform:rotateX(180deg)]">
-                            <div className="grid w-11 shrink-0 place-items-center border-r border-white/15 bg-black/20 font-mono text-base font-black tabular-nums text-amber-200 sm:w-14 sm:text-xl">
-                              {String(index + 1).padStart(2, "0")}
-                            </div>
-                            <div className="flex min-w-0 flex-1 items-center px-3 sm:px-5">
-                              <span className="truncate text-base font-black text-white sm:text-xl">
-                                {answer.text}
-                              </span>
-                            </div>
-                            <div className="grid w-14 shrink-0 place-items-center border-l border-white/15 bg-amber-300 font-mono text-lg font-black tabular-nums text-emerald-950 sm:w-20 sm:text-2xl">
-                              <AnimatedNumber value={answer.points} padStart={2} />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-              <div className="mt-3 grid grid-cols-[auto_auto] items-center justify-center gap-3">
-                <div
-                  className={cx(
-                    "w-fit rounded-2xl border border-white/20 bg-black/20 px-3 py-3 text-center shadow-lg transition duration-300",
-                    ""
-                  )}
-                >
-                  <p className="mb-2 text-[10px] font-black uppercase tracking-[.24em] text-amber-100/80">
-                    {participantStatusTitle}
-                  </p>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                    <div
-                      className={cx(
-                        "rounded-lg bg-white/85 px-2 py-1.5 text-center shadow-sm transition duration-300",
-                        faceoffFirstTeam === "blue"
-                          ? "z-10 scale-110 translate-x-[66.666%] bg-gradient-to-br from-blue-700 to-blue-500 text-white"
-                          : faceoffFirstTeam === "red"
-                            ? "scale-75 opacity-0"
-                            : ""
-                      )}
-                    >
-                      <p
-                        className={cx(
-                          "text-[9px] font-bold uppercase leading-none tracking-wider",
-                          faceoffFirstTeam === "blue" ? "text-white/70" : "text-blue-700"
-                        )}
-                      >
-                        {state.teams[0].name}
-                      </p>
-                      <p
-                        className={cx(
-                          "truncate text-sm font-black leading-none",
-                          faceoffFirstTeam === "blue" ? "text-white" : "text-blue-950"
-                        )}
-                      >
-                        {blueFaceoffPlayer}
-                      </p>
-                    </div>
-                    <span
-                      className={cx(
-                        "text-xs font-black text-amber-200 transition duration-300",
-                        faceoffFirstTeam && "opacity-0"
-                      )}
-                    >
-                      VS
-                    </span>
-                    <div
-                      className={cx(
-                        "rounded-lg bg-white/85 px-2 py-1.5 text-center shadow-sm transition duration-300",
-                        faceoffFirstTeam === "red"
-                          ? "z-10 scale-110 -translate-x-[66.666%] bg-gradient-to-bl from-red-700 to-red-500 text-white"
-                          : faceoffFirstTeam === "blue"
-                            ? "scale-75 opacity-0"
-                            : ""
-                      )}
-                    >
-                      <p
-                        className={cx(
-                          "text-[9px] font-bold uppercase leading-none tracking-wider",
-                          faceoffFirstTeam === "red" ? "text-white/70" : "text-red-700"
-                        )}
-                      >
-                        {state.teams[1].name}
-                      </p>
-                      <p
-                        className={cx(
-                          "truncate text-sm font-black leading-none",
-                          faceoffFirstTeam === "red" ? "text-white" : "text-red-950"
-                        )}
-                      >
-                        {redFaceoffPlayer}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex w-fit justify-center gap-3" aria-label="Errores de la ronda">
-                  {Array.from({ length: state.strikeLimit ?? 3 }, (_, index) => index).map(
-                    (index) => {
-                      const active =
-                        index <
-                        (state.displayStrikes?.[faceoffFirstTeam ?? teamId] ??
-                          state.strikes[faceoffFirstTeam ?? teamId])
-                      return active ? (
-                        <SquareX key={index} size={64} strokeWidth={1.8} className="text-red-600" />
-                      ) : (
-                        <span key={index} className="relative block size-16 text-white/25">
-                          <SquareDashed size={64} strokeWidth={1.8} />
-                          <X className="absolute inset-0 m-auto" size={28} strokeWidth={2} />
-                        </span>
-                      )
-                    }
-                  )}
-                </div>
-              </div>
-            </div>
-            <div
-              className={cx(
-                "mb-4 rounded-2xl bg-gradient-to-bl from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-4 text-center shadow-[0_10px_34px_rgba(0,0,0,0.38)] backdrop-blur-sm transition duration-300",
-                faceoffFirstTeam === "red"
-                  ? "z-10 scale-115 translate-x-4 bg-red-600 shadow-[0_0_42px_rgba(220,38,38,0.75)]"
-                  : faceoffFirstTeam === "blue"
-                    ? "scale-90 -translate-x-2 opacity-30"
-                    : ""
-              )}
-            >
-              <p className="text-sm font-black uppercase tracking-wide text-red-100">
-                {state.teams[1].name}
-              </p>
-              <strong className="block font-mono text-3xl font-black leading-none tabular-nums text-white sm:text-5xl lg:text-6xl">
-                <AnimatedNumber value={red} padStart={2} />
-              </strong>
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50">
-                Puntos
-              </p>
-            </div>
-          </div>
-        </div>
-        {showLeaveDisplayDialog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 px-5 backdrop-blur-md">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="leave-display-title"
-              className="w-full max-w-md rounded-2xl bg-white p-6 text-left text-stone-900 shadow-xl"
-            >
-              <h2 id="leave-display-title" className="text-xl font-semibold">
-                ¿Salir de esta partida?
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-stone-500">
-                Se desconectará esta pantalla y se borrará la configuración guardada de esta sala.
-              </p>
-              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button ghost onClick={() => setShowLeaveDisplayDialog(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  secondary
-                  className="border-red-200 text-red-700 hover:bg-red-50"
-                  onClick={leaveDisplaySession}
-                >
-                  Salir y borrar configuración
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      <PublicDisplay
+        theme={gameTheme}
+        state={state}
+        answers={answers}
+        blueScore={blue}
+        redScore={red}
+        faceoffFirstTeam={faceoffFirstTeam ?? null}
+        strikeTeamId={teamId}
+        roundMultiplier={roundMultiplier}
+        roundWinner={roundWinner ?? null}
+        roundWinnerName={roundWinnerName}
+        roundPointsWon={roundPointsWon}
+        multipliedRoundPoints={multipliedRoundPoints}
+        participantStatusTitle={participantStatusTitle}
+        blueFaceoffPlayer={blueFaceoffPlayer}
+        redFaceoffPlayer={redFaceoffPlayer}
+        pauseControl={pauseControl}
+        stealBanner={stealBanner}
+        specialRoundBanner={specialRoundBanner}
+        finalWinnerBanner={finalWinnerBanner}
+        roundResultBanner={roundResultBanner}
+        publicStrikeVisible={publicStrikeVisible}
+        strikeOverlayCount={strikeOverlayCount}
+        publicAnswerFlipIndex={publicAnswerFlipIndex}
+        showLeaveDialog={showLeaveDisplayDialog}
+        onRequestLeave={() => setShowLeaveDisplayDialog(true)}
+        onCloseLeaveDialog={() => setShowLeaveDisplayDialog(false)}
+        onLeave={leaveDisplaySession}
+      />
     )
   if (screen === "buzzer")
     return (() => {
@@ -3957,12 +3735,12 @@ export default function App() {
         ["faceoff", "turn", "steal"].includes(state.phase) && activeTeam === buzzerTeam
       const buzzerBlocked = faceoffActive && Boolean(activeTeam) && activeTeam !== buzzerTeam
       const buttonClasses = buzzerSelected
-        ? "border-emerald-950 bg-emerald-700 shadow-[0_18px_0_#064e3b,0_25px_40px_rgba(0,0,0,.45)]"
+        ? "border-emerald-950 bg-emerald-700 shadow-[0_18px_0_var(--brand-900),0_25px_40px_var(--theme-shadow-black-45)]"
         : buzzerBlocked
-          ? "border-stone-700 bg-stone-600 shadow-[0_18px_0_#292524,0_25px_40px_rgba(0,0,0,.35)]"
+          ? "border-stone-700 bg-stone-600 shadow-[0_18px_0_var(--theme-neutral-800),0_25px_40px_var(--theme-shadow-black-35)]"
           : buzzerTeam === "blue"
-            ? "border-blue-950 bg-blue-800 shadow-[0_18px_0_#172554,0_25px_40px_rgba(0,0,0,.45)]"
-            : "border-red-950 bg-red-800 shadow-[0_18px_0_#450a0a,0_25px_40px_rgba(0,0,0,.45)]"
+            ? "border-blue-950 bg-blue-800 shadow-[0_18px_0_var(--team-blue-950),0_25px_40px_var(--theme-shadow-black-45)]"
+            : "border-red-950 bg-red-800 shadow-[0_18px_0_var(--team-red-950),0_25px_40px_var(--theme-shadow-black-45)]"
       const screenClasses =
         buzzerTeam === "blue"
           ? "bg-gradient-to-b from-blue-950 via-blue-900 to-slate-950"
@@ -4020,7 +3798,7 @@ export default function App() {
               </p>
               <h1
                 className={cx(
-                  "mt-1 text-5xl font-black tracking-tight drop-shadow-[2px_3px_0_rgba(0,0,0,0.35)] transition-colors duration-300 sm:text-6xl",
+                  "mt-1 text-5xl font-black tracking-tight drop-shadow-[2px_3px_0_var(--theme-shadow-black-35)] transition-colors duration-300 sm:text-6xl",
                   "text-white"
                 )}
               >
@@ -4050,7 +3828,7 @@ export default function App() {
                   ) : (
                     <Clock3 className="mx-auto mb-3 size-12 text-white/60" strokeWidth={2.5} />
                   )}
-                  <p className="text-4xl font-black tracking-tight text-white drop-shadow-[2px_3px_0_rgba(0,0,0,0.35)] sm:text-5xl">
+                  <p className="text-4xl font-black tracking-tight text-white drop-shadow-[2px_3px_0_var(--theme-shadow-black-35)] sm:text-5xl">
                     {state.phase === "steal"
                       ? activeTeam === buzzerTeam
                         ? "¡A robar!"
@@ -4100,7 +3878,7 @@ export default function App() {
                     )}
                   />
                 )}
-                <span className="text-3xl font-black uppercase tracking-wide drop-shadow-[2px_3px_0_rgba(0,0,0,0.35)] sm:text-5xl">
+                <span className="text-3xl font-black uppercase tracking-wide drop-shadow-[2px_3px_0_var(--theme-shadow-black-35)] sm:text-5xl">
                   {buzzerBlocked ? "¡Oops!" : buzzerSelected ? "Pulsado" : "Pulsar"}
                 </span>
                 <span className="mt-2 text-sm font-bold text-white/75">{buzzerTeamName}</span>
