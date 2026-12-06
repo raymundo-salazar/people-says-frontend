@@ -3726,7 +3726,6 @@ export default function App() {
         roundMultiplier={roundMultiplier}
         roundWinner={roundWinner ?? null}
         roundWinnerName={roundWinnerName}
-        roundPointsWon={roundPointsWon}
         multipliedRoundPoints={multipliedRoundPoints}
         participantStatusTitle={participantStatusTitle}
         blueFaceoffPlayer={blueFaceoffPlayer}

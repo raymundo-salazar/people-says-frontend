@@ -68,12 +68,6 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
     { text: "Bebidas", points: 7 },
     { text: "Juegos", points: 3 },
   ]
-  const previewRoundPoints = previewAnswers.reduce(
-    (total, answer, index) =>
-      previewState.revealed.includes(index) ? total + answer.points : total,
-    0
-  )
-
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-6">
       <h2 className="mb-4 text-[11px] font-bold uppercase tracking-wide text-stone-900">
@@ -152,8 +146,9 @@ export function ThemeSelector({ value, onChange }: ThemeSelectorProps) {
               roundMultiplier={1}
               roundWinner="blue"
               roundWinnerName="Equipo azul"
-              roundPointsWon={previewRoundPoints}
-              multipliedRoundPoints={previewRoundPoints}
+              multipliedRoundPoints={previewAnswers
+                .filter((_, index) => previewState.revealed.includes(index))
+                .reduce((total, answer) => total + answer.points, 0)}
               participantStatusTitle="Participantes"
               blueFaceoffPlayer="Ana"
               redFaceoffPlayer="Sofía"

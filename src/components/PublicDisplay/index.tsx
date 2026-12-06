@@ -34,7 +34,6 @@ export type PublicDisplayProps = {
   roundMultiplier: number
   roundWinner: TeamId | null
   roundWinnerName: string
-  roundPointsWon: number
   multipliedRoundPoints: number
   participantStatusTitle: string
   blueFaceoffPlayer: string
@@ -66,7 +65,6 @@ export function PublicDisplay({
   roundMultiplier,
   roundWinner,
   roundWinnerName,
-  roundPointsWon,
   multipliedRoundPoints,
   participantStatusTitle,
   blueFaceoffPlayer,
@@ -236,79 +234,69 @@ export function PublicDisplay({
         ) : (
           <>
             {state.phase === "final" && (
-              <section className="mx-auto w-full max-w-7xl rounded-2xl border border-white/20 bg-black/20 px-4 py-6 text-center shadow-lg sm:px-8 sm:py-8">
+              <section className="mx-auto w-full max-w-7xl px-4 py-6 text-center sm:px-8 sm:py-8">
                 <div className="mb-8 flex justify-center">
-                  <div className="public-display-round-score relative flex min-h-24 min-w-32 items-center justify-center rounded-2xl px-5 py-2 text-center shadow-lg sm:min-w-36">
-                    <strong className="block font-mono text-4xl font-black leading-none tabular-nums tracking-tight text-white sm:text-5xl lg:text-6xl">
-                      +<AnimatedNumber value={roundPointsWon} padStart={2} />
+                  <div className="public-display-round-score relative flex min-h-24 min-w-48 items-center justify-center rounded-2xl px-8 py-6 text-center shadow-lg sm:min-w-64">
+                    <strong
+                      className={cx(
+                        "block text-2xl font-black uppercase leading-none tracking-tight sm:text-4xl",
+                        roundWinner === "blue" ? "text-blue-100" : "text-red-100"
+                      )}
+                    >
+                      {roundWinnerName}
                     </strong>
                     <p className="public-display-round-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
-                      PUNTOS
+                      EQUIPO GANADOR
                     </p>
                   </div>
                 </div>
-                <p className="text-xs font-bold uppercase tracking-widest text-white/60">
-                  Equipo ganador
-                </p>
-                <h1
-                  className={cx(
-                    "mt-2 text-4xl font-black sm:text-6xl",
-                    roundWinner === "blue" ? "text-blue-200" : "text-red-200"
-                  )}
-                >
-                  {roundWinnerName}
-                </h1>
                 <div className="mt-8 grid gap-6 text-left md:grid-cols-2">
-                  <div
-                    className={cx(
-                      "public-display-team-score public-display-team-score-blue flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
-                      roundWinner === "blue" &&
-                        "z-10 scale-[1.03] bg-blue-600 shadow-[0_0_42px_var(--team-shadow-blue-75)]"
-                    )}
-                  >
-                    <p className="text-sm font-black uppercase tracking-wide text-blue-100">
-                      {state.teams[0].name}
-                    </p>
-                    <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
-                      <AnimatedNumber value={blueScore} padStart={2} />
-                    </strong>
-                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
-                      Puntos
-                    </p>
-                    {roundWinner === "blue" && (
-                      <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
-                        GANADOR
-                      </span>
-                    )}
-                    <ParticipantScoreList
-                      className="mt-auto pb-8"
+                  <div>
+                    <div
+                      className={cx(
+                        "public-display-team-score public-display-team-score-blue flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
+                        roundWinner === "blue" &&
+                          "z-10 scale-[1.03] bg-blue-600 shadow-[0_0_42px_var(--team-shadow-blue-75)]"
+                      )}
+                    >
+                      <p className="text-sm font-black uppercase tracking-wide text-blue-100">
+                        {state.teams[0].name}
+                      </p>
+                      <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
+                        <AnimatedNumber value={blueScore} padStart={2} />
+                      </strong>
+                      <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
+                        Puntos
+                      </p>
+                    </div>
+                    <ParticipantScoreTable
+                      accent="blue"
                       participants={participantScores.blue}
+                      teamName={state.teams[0].name}
                     />
                   </div>
-                  <div
-                    className={cx(
-                      "public-display-team-score public-display-team-score-red flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
-                      roundWinner === "red" &&
-                        "z-10 scale-[1.03] bg-red-600 shadow-[0_0_42px_var(--team-shadow-red-75)]"
-                    )}
-                  >
-                    <p className="text-sm font-black uppercase tracking-wide text-red-100">
-                      {state.teams[1].name}
-                    </p>
-                    <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
-                      <AnimatedNumber value={redScore} padStart={2} />
-                    </strong>
-                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
-                      Puntos
-                    </p>
-                    {roundWinner === "red" && (
-                      <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
-                        GANADOR
-                      </span>
-                    )}
-                    <ParticipantScoreList
-                      className="mt-auto pb-8"
+                  <div>
+                    <div
+                      className={cx(
+                        "public-display-team-score public-display-team-score-red flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
+                        roundWinner === "red" &&
+                          "z-10 scale-[1.03] bg-red-600 shadow-[0_0_42px_var(--team-shadow-red-75)]"
+                      )}
+                    >
+                      <p className="text-sm font-black uppercase tracking-wide text-red-100">
+                        {state.teams[1].name}
+                      </p>
+                      <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
+                        <AnimatedNumber value={redScore} padStart={2} />
+                      </strong>
+                      <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
+                        Puntos
+                      </p>
+                    </div>
+                    <ParticipantScoreTable
+                      accent="red"
                       participants={participantScores.red}
+                      teamName={state.teams[1].name}
                     />
                   </div>
                 </div>
@@ -564,31 +552,43 @@ export function PublicDisplay({
   )
 }
 
-function ParticipantScoreList({
-  className,
+function ParticipantScoreTable({
+  accent,
   participants,
+  teamName,
 }: {
-  className?: string
+  accent: TeamId
   participants: Array<{ name: string; points: number }>
+  teamName: string
 }) {
   return (
-    <div className={cx("mt-6 border-t border-white/20 pt-4", className)}>
-      <p className="mb-3 text-[10px] font-black uppercase tracking-[.2em] text-white/55">
-        Puntos por participante
-      </p>
-      <div className="space-y-2">
-        {participants.map((participant) => (
-          <div
-            key={participant.name}
-            className="flex items-center justify-between gap-4 rounded-lg bg-black/20 px-3 py-2 text-sm"
-          >
-            <span className="truncate font-semibold text-white/85">{participant.name}</span>
-            <strong className="font-mono tabular-nums text-white">
-              <AnimatedNumber value={participant.points} padStart={2} />
-            </strong>
-          </div>
-        ))}
-      </div>
+    <div className="mt-4 overflow-hidden rounded-2xl border border-white/20 bg-white/5 text-left">
+      <table className="w-full border-collapse">
+        <caption
+          className={cx(
+            "px-4 py-3 text-left text-xs font-black uppercase tracking-[.16em]",
+            accent === "blue" ? "text-blue-100" : "text-red-100"
+          )}
+        >
+          {teamName} · Participantes
+        </caption>
+        <thead className="border-t border-white/15 text-[10px] uppercase tracking-widest text-white/50">
+          <tr>
+            <th className="px-4 py-2 text-left font-bold">Participante</th>
+            <th className="px-4 py-2 text-right font-bold">Puntos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {participants.map((participant, index) => (
+            <tr key={`${participant.name}-${index}`} className="border-t border-white/10 text-sm">
+              <td className="truncate px-4 py-2 font-semibold text-white/85">{participant.name}</td>
+              <td className="px-4 py-2 text-right font-mono font-black tabular-nums text-white">
+                <AnimatedNumber value={participant.points} padStart={2} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
