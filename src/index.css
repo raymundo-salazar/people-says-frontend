@@ -338,6 +338,8 @@
 
 .public-display-final-winner-label {
   position: relative;
+  bottom: auto;
+  left: auto;
   z-index: 2;
   transform: none;
 }

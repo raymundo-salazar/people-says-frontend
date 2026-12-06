@@ -245,7 +245,7 @@ export function PublicDisplay({
                     >
                       {roundWinnerName}
                     </strong>
-                    <p className="public-display-final-winner-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
+                    <p className="public-display-round-label public-display-team-turn-label public-display-final-winner-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
                       EQUIPO GANADOR
                     </p>
                   </div>
@@ -269,6 +269,11 @@ export function PublicDisplay({
                       <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
                         Puntos
                       </p>
+                      {roundWinner === "blue" && (
+                        <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
+                          EQUIPO GANADOR
+                        </span>
+                      )}
                     </div>
                     <ParticipantScoreTable
                       accent="blue"
@@ -294,6 +299,11 @@ export function PublicDisplay({
                       <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
                         Puntos
                       </p>
+                      {roundWinner === "red" && (
+                        <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
+                          EQUIPO GANADOR
+                        </span>
+                      )}
                     </div>
                     <ParticipantScoreTable
                       accent="red"
