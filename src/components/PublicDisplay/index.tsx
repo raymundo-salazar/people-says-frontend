@@ -236,7 +236,7 @@ export function PublicDisplay({
             {state.phase === "final" && (
               <section className="mx-auto w-full max-w-7xl px-4 py-6 text-center sm:px-8 sm:py-8">
                 <div className="mb-8 flex justify-center">
-                  <div className="public-display-round-score relative flex min-h-24 min-w-48 items-center justify-center rounded-2xl px-8 py-6 text-center shadow-lg sm:min-w-64">
+                  <div className="public-display-round-score relative flex min-h-24 min-w-48 flex-col items-center justify-center gap-3 rounded-2xl px-8 py-6 text-center shadow-lg sm:min-w-64">
                     <strong
                       className={cx(
                         "block text-2xl font-black uppercase leading-none tracking-tight sm:text-4xl",
@@ -245,7 +245,7 @@ export function PublicDisplay({
                     >
                       {roundWinnerName}
                     </strong>
-                    <p className="public-display-round-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
+                    <p className="public-display-final-winner-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
                       EQUIPO GANADOR
                     </p>
                   </div>
@@ -256,7 +256,8 @@ export function PublicDisplay({
                       className={cx(
                         "public-display-team-score public-display-team-score-blue flex w-fit max-w-full flex-col justify-self-center rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
                         roundWinner === "blue" &&
-                          "z-10 scale-[1.03] bg-blue-600 shadow-[0_0_42px_var(--team-shadow-blue-75)]"
+                          "z-10 scale-[1.03] bg-blue-600 shadow-[0_0_42px_var(--team-shadow-blue-75)]",
+                        roundWinner === "red" && "scale-95 opacity-40"
                       )}
                     >
                       <p className="text-sm font-black uppercase tracking-wide text-blue-100">
@@ -280,7 +281,8 @@ export function PublicDisplay({
                       className={cx(
                         "public-display-team-score public-display-team-score-red flex w-fit max-w-full flex-col justify-self-center rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
                         roundWinner === "red" &&
-                          "z-10 scale-[1.03] bg-red-600 shadow-[0_0_42px_var(--team-shadow-red-75)]"
+                          "z-10 scale-[1.03] bg-red-600 shadow-[0_0_42px_var(--team-shadow-red-75)]",
+                        roundWinner === "blue" && "scale-95 opacity-40"
                       )}
                     >
                       <p className="text-sm font-black uppercase tracking-wide text-red-100">
