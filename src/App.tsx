@@ -1706,6 +1706,11 @@ export default function App() {
     setLoadingAction("start")
     emitAction({ type: "start" })
   }
+  const startRound = () => {
+    setError("")
+    setLoadingAction("start")
+    emitAction({ type: "start_round" })
+  }
   const reveal = (index: number) => {
     if (!revealed.includes(index)) emitAction({ type: "reveal_answer", index })
   }
@@ -1915,10 +1920,7 @@ export default function App() {
       }
       return
     }
-    if (
-      state.phase === "lobby" &&
-      ["host", "faceoff", "decision", "steal", "display", "buzzer"].includes(screen)
-    ) {
+    if (state.phase === "lobby" && ["faceoff", "decision", "steal", "buzzer"].includes(screen)) {
       if (!roomCode) return
       if (hostToken) {
         setScreen("lobby")
@@ -1939,7 +1941,7 @@ export default function App() {
       return
     }
     if (
-      ["faceoff", "decision", "turn", "steal", "round_result", "tiebreaker"].includes(
+      ["waiting", "faceoff", "decision", "turn", "steal", "round_result", "tiebreaker"].includes(
         state.phase
       ) &&
       ["lobby", "joinLobby"].includes(screen)
@@ -3193,13 +3195,13 @@ export default function App() {
                 <div
                   className={cx(
                     "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/65 px-6 text-center text-white backdrop-blur-[1px] transition duration-300",
-                    state.phase === "lobby" ||
+                    state.phase === "waiting" ||
                       (["faceoff", "tiebreaker"].includes(state.phase) && !faceoffFirstTeam)
                       ? "scale-100 opacity-100"
                       : "pointer-events-none scale-75 opacity-0"
                   )}
                 >
-                  {state.phase === "lobby" ? (
+                  {state.phase === "waiting" ? (
                     <>
                       <Clock3
                         size={52}
@@ -3212,7 +3214,11 @@ export default function App() {
                         Inicia la ronda para activar los pulsadores y mostrar la pregunta en la
                         pantalla pública.
                       </span>
-                      <Button loading={loadingAction === "start"} onClick={start} className="mt-2">
+                      <Button
+                        loading={loadingAction === "start"}
+                        onClick={startRound}
+                        className="mt-2"
+                      >
                         Iniciar ronda <ArrowRight size={16} aria-hidden="true" />
                       </Button>
                     </>

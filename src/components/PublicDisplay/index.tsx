@@ -217,7 +217,7 @@ export function PublicDisplay({
       )}
       <div className="relative z-10 mx-auto w-full max-w-7xl">
         <div className="flex justify-end">{pauseControl}</div>
-        {state.phase === "lobby" ? (
+        {["lobby", "waiting"].includes(state.phase) ? (
           <WaitingState
             roundNumber={state.roundIndex + 1}
             blueTeamName={state.teams[0].name}
