@@ -23,9 +23,6 @@ export function WaitingState({
       <p className="public-display-round-label rounded-full px-6 py-2 text-sm font-black uppercase tracking-[.18em] sm:text-base">
         Ronda {String(roundNumber).padStart(2, "0")}
       </p>
-      <p className="text-lg font-black uppercase tracking-[.16em] text-white/85 sm:text-2xl">
-        ¡Ya casi empezamos!
-      </p>
       <div className="grid w-full max-w-4xl gap-5 md:grid-cols-2">
         <div className="public-display-team-score public-display-team-score-blue rounded-3xl bg-gradient-to-br from-blue-900/70 via-blue-700/50 to-blue-400/30 px-6 py-8 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm">
           <p className="text-lg font-black uppercase tracking-wide text-blue-100 sm:text-2xl">
@@ -50,6 +47,9 @@ export function WaitingState({
           </p>
         </div>
       </div>
+      <p className="text-lg font-black uppercase tracking-[.16em] text-white/85 sm:text-2xl">
+        ¡Ya casi empezamos!
+      </p>
       <div className="flex items-center gap-3" aria-label="Esperando respuesta">
         {[0, 1, 2].map((index) => (
           <span
