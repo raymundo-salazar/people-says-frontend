@@ -3193,23 +3193,45 @@ export default function App() {
                 <div
                   className={cx(
                     "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/65 px-6 text-center text-white backdrop-blur-[1px] transition duration-300",
-                    ["faceoff", "tiebreaker"].includes(state.phase) && !faceoffFirstTeam
+                    state.phase === "lobby" ||
+                      (["faceoff", "tiebreaker"].includes(state.phase) && !faceoffFirstTeam)
                       ? "scale-100 opacity-100"
                       : "pointer-events-none scale-75 opacity-0"
                   )}
                 >
-                  <Pointer
-                    size={88}
-                    strokeWidth={1.8}
-                    className="faceoff-lock-pointer absolute right-8 top-[40%] text-amber-300"
-                    aria-hidden="true"
-                  />
-                  <Lock size={48} strokeWidth={1.7} aria-hidden="true" />
-                  <strong className="text-sm font-black">Respuestas bloqueadas</strong>
-                  <span className="max-w-sm text-xs font-bold">
-                    Selecciona primero al equipo participante de forma manual o mediante los
-                    pulsadores.
-                  </span>
+                  {state.phase === "lobby" ? (
+                    <>
+                      <Clock3
+                        size={52}
+                        strokeWidth={1.7}
+                        className="text-emerald-200"
+                        aria-hidden="true"
+                      />
+                      <strong className="text-lg font-black">La ronda está lista</strong>
+                      <span className="max-w-sm text-xs font-bold text-white/80">
+                        Inicia la ronda para activar los pulsadores y mostrar la pregunta en la
+                        pantalla pública.
+                      </span>
+                      <Button loading={loadingAction === "start"} onClick={start} className="mt-2">
+                        Iniciar ronda <ArrowRight size={16} aria-hidden="true" />
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Pointer
+                        size={88}
+                        strokeWidth={1.8}
+                        className="faceoff-lock-pointer absolute right-8 top-[40%] text-amber-300"
+                        aria-hidden="true"
+                      />
+                      <Lock size={48} strokeWidth={1.7} aria-hidden="true" />
+                      <strong className="text-sm font-black">Respuestas bloqueadas</strong>
+                      <span className="max-w-sm text-xs font-bold">
+                        Selecciona primero al equipo participante de forma manual o mediante los
+                        pulsadores.
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </section>
