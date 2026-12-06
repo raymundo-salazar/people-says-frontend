@@ -340,6 +340,14 @@
   bottom: 0.25rem;
 }
 
+.public-display-waiting-round-label {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  z-index: auto;
+  transform: none;
+}
+
 .theme-preview-card-icon {
   background: linear-gradient(
     180deg,

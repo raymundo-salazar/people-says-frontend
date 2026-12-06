@@ -17,10 +17,10 @@ export function WaitingState({
 }: WaitingStateProps) {
   return (
     <section
-      className="flex min-h-[70svh] w-full flex-col items-center justify-start gap-5 pt-4 text-center sm:pt-6"
+      className="flex min-h-[70svh] w-full flex-col items-center justify-center gap-5 py-4 text-center sm:py-6"
       aria-label="Esperando el inicio de la ronda"
     >
-      <p className="public-display-round-label rounded-full px-6 py-2 text-sm font-black uppercase tracking-[.18em] sm:text-base">
+      <p className="public-display-round-label public-display-waiting-round-label rounded-full px-6 py-2 text-sm font-black uppercase tracking-[.18em] sm:text-base">
         Ronda {String(roundNumber).padStart(2, "0")}
       </p>
       <div className="grid w-full max-w-4xl gap-5 md:grid-cols-2">
@@ -47,7 +47,7 @@ export function WaitingState({
           </p>
         </div>
       </div>
-      <p className="text-lg font-black uppercase tracking-[.16em] text-white/85 sm:text-2xl">
+      <p className="mt-5 text-lg font-black uppercase tracking-[.16em] text-white/85 sm:text-2xl">
         ¡Ya casi empezamos!
       </p>
       <div className="flex items-center gap-3" aria-label="Esperando respuesta">
