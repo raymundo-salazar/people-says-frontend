@@ -245,7 +245,7 @@ export function PublicDisplay({
                     >
                       {roundWinnerName}
                     </strong>
-                    <p className="public-display-round-label public-display-team-turn-label public-display-final-winner-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
+                    <p className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
                       EQUIPO GANADOR
                     </p>
                   </div>
