@@ -1732,13 +1732,15 @@ export default function App() {
     state.phase === "steal" ? (state.stealTeam ?? teamId) : (faceoffFirstTeam ?? teamId)
   const faceoffMode = ["faceoff", "decision", "tiebreaker"].includes(state.phase)
   const participantStatusTitle =
-    state.phase === "waiting"
-      ? "En espera"
-      : state.phase === "steal"
-        ? "Robo de Puntos"
-        : state.phase === "turn"
-          ? "Modo Turno / Normal"
-          : "Enfrentamiento"
+    state.phase === "final"
+      ? "Partida finalizada"
+      : state.phase === "waiting"
+        ? "En espera"
+        : state.phase === "steal"
+          ? "Robo de Puntos"
+          : state.phase === "turn"
+            ? "Modo Turno / Normal"
+            : "Enfrentamiento"
   const blueFaceoffPlayer =
     (faceoffMode ? state.faceoff?.bluePlayer : undefined) ??
     (state.activePlayer?.team === "blue"
@@ -2976,11 +2978,13 @@ export default function App() {
                       )}
                     </div>
                     <span className="mt-1 inline-flex rounded-lg bg-stone-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-stone-600">
-                      {state.phase === "waiting"
-                        ? "En espera"
-                        : ["faceoff", "tiebreaker", "decision"].includes(state.phase)
-                          ? "Enfrentamiento"
-                          : "Normal"}
+                      {state.phase === "final"
+                        ? "Finalizada"
+                        : state.phase === "waiting"
+                          ? "En espera"
+                          : ["faceoff", "tiebreaker", "decision"].includes(state.phase)
+                            ? "Enfrentamiento"
+                            : "Normal"}
                     </span>
                   </div>
                   <div className="w-px bg-stone-200" aria-hidden="true" />
@@ -3048,9 +3052,36 @@ export default function App() {
             </p>
             <section className="rounded-2xl bg-gradient-to-r from-blue-100/80 via-slate-50 to-red-100/80 p-5">
               <h2 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-stone-900">
-                {state.phase === "round_result" ? "Equipo ganador" : participantStatusTitle}
+                {state.phase === "round_result"
+                  ? "Equipo ganador"
+                  : state.phase === "final"
+                    ? "Partida finalizada"
+                    : participantStatusTitle}
               </h2>
-              {state.phase === "round_result" ? (
+              {state.phase === "final" ? (
+                <div
+                  className={cx(
+                    "flex min-h-16 items-center justify-center rounded-lg border px-4 py-3 text-center shadow-sm",
+                    finalWinner === "blue"
+                      ? "border-blue-700 bg-gradient-to-br from-blue-950 via-blue-800 to-blue-600"
+                      : finalWinner === "red"
+                        ? "border-red-700 bg-gradient-to-bl from-red-950 via-red-800 to-red-600"
+                        : "border-emerald-700 bg-gradient-to-br from-emerald-950 via-emerald-800 to-emerald-600"
+                  )}
+                >
+                  <div className="flex flex-col items-center text-center">
+                    <strong className="text-xs font-black uppercase tracking-[.28em] text-amber-300">
+                      {finalWinner ? "Equipo ganador" : "Resultado final"}
+                    </strong>
+                    <h3 className="mt-1 text-3xl font-black text-white sm:text-5xl">
+                      {finalWinnerName}
+                    </h3>
+                    <span className="mt-1 text-sm font-semibold text-emerald-100 sm:text-base">
+                      Marcador final · {blue} - {red}
+                    </span>
+                  </div>
+                </div>
+              ) : state.phase === "round_result" ? (
                 <div
                   className={cx(
                     "flex min-h-16 items-center justify-center gap-3 rounded-lg border px-4 py-3 text-center shadow-sm",
@@ -3139,116 +3170,122 @@ export default function App() {
                 </div>
               )}
             </section>
-            <div className="rounded-xl bg-emerald-950 px-4 py-4 text-white">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
-                Pregunta
-              </p>
-              <h2 className="text-lg font-bold leading-snug sm:text-xl">{state.questionPrompt}</h2>
-            </div>
-            <section className="relative rounded-2xl border border-stone-200 bg-white p-5">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-stone-900">
-                Respuestas
-              </h2>
-              <div>
-                <div
-                  className="grid gap-1 md:grid-flow-col md:grid-cols-2"
-                  style={{ gridTemplateRows: `repeat(${answerColumnRows}, minmax(0, 1fr))` }}
-                >
-                  {answers.map((answer, index) => {
-                    const visible = revealed.includes(index)
-                    return (
-                      <button
-                        key={`${answer.text}-${index}`}
-                        disabled={
-                          state.phase !== "turn" &&
-                          state.phase !== "steal" &&
-                          !(
-                            ["faceoff", "decision", "tiebreaker"].includes(state.phase) &&
-                            Boolean(faceoffFirstTeam)
-                          )
-                        }
-                        onClick={() => reveal(index)}
-                        className={cx(
-                          "relative flex w-full items-center gap-4 rounded-xl border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-70",
-                          visible
-                            ? "border-emerald-800 bg-emerald-50"
-                            : "border-stone-200 bg-white hover:border-emerald-500"
-                        )}
-                      >
-                        <span
-                          className={cx(
-                            "grid size-8 shrink-0 place-items-center rounded-lg border text-sm",
-                            visible
-                              ? "border-emerald-800 bg-emerald-800 text-white"
-                              : "border-stone-100 bg-stone-100 text-stone-600"
-                          )}
-                        >
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <span className="flex-1 text-sm font-semibold">{answer.text}</span>
-                        <span
-                          className={cx(
-                            "-my-3 -mr-4 grid w-16 shrink-0 self-stretch place-items-center rounded-r-xl border-l px-3 font-bold tabular-nums",
-                            visible
-                              ? "border-emerald-800 bg-emerald-800 text-white"
-                              : "border-stone-200 bg-stone-100 text-stone-700"
-                          )}
-                        >
-                          {visible ? <AnimatedNumber value={answer.points} padStart={2} /> : "-"}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <div
-                  className={cx(
-                    "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/65 px-6 text-center text-white backdrop-blur-[1px] transition duration-300",
-                    state.phase === "waiting" ||
-                      (["faceoff", "tiebreaker"].includes(state.phase) && !faceoffFirstTeam)
-                      ? "scale-100 opacity-100"
-                      : "pointer-events-none scale-75 opacity-0"
-                  )}
-                >
-                  {state.phase === "waiting" ? (
-                    <>
-                      <Clock3
-                        size={52}
-                        strokeWidth={1.7}
-                        className="text-emerald-200"
-                        aria-hidden="true"
-                      />
-                      <strong className="text-lg font-black">La ronda está lista</strong>
-                      <span className="max-w-sm text-xs font-bold text-white/80">
-                        Inicia la ronda para activar los pulsadores y mostrar la pregunta en la
-                        pantalla pública.
-                      </span>
-                      <Button
-                        loading={loadingAction === "start"}
-                        onClick={startRound}
-                        className="mt-2"
-                      >
-                        Iniciar ronda <ArrowRight size={16} aria-hidden="true" />
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Pointer
-                        size={88}
-                        strokeWidth={1.8}
-                        className="faceoff-lock-pointer absolute right-8 top-[40%] text-amber-300"
-                        aria-hidden="true"
-                      />
-                      <Lock size={48} strokeWidth={1.7} aria-hidden="true" />
-                      <strong className="text-sm font-black">Respuestas bloqueadas</strong>
-                      <span className="max-w-sm text-xs font-bold">
-                        Selecciona primero al equipo participante de forma manual o mediante los
-                        pulsadores.
-                      </span>
-                    </>
-                  )}
-                </div>
+            {state.phase !== "final" && (
+              <div className="rounded-xl bg-emerald-950 px-4 py-4 text-white">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
+                  Pregunta
+                </p>
+                <h2 className="text-lg font-bold leading-snug sm:text-xl">
+                  {state.questionPrompt}
+                </h2>
               </div>
-            </section>
+            )}
+            {state.phase !== "final" && (
+              <section className="relative rounded-2xl border border-stone-200 bg-white p-5">
+                <h2 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-stone-900">
+                  Respuestas
+                </h2>
+                <div>
+                  <div
+                    className="grid gap-1 md:grid-flow-col md:grid-cols-2"
+                    style={{ gridTemplateRows: `repeat(${answerColumnRows}, minmax(0, 1fr))` }}
+                  >
+                    {answers.map((answer, index) => {
+                      const visible = revealed.includes(index)
+                      return (
+                        <button
+                          key={`${answer.text}-${index}`}
+                          disabled={
+                            state.phase !== "turn" &&
+                            state.phase !== "steal" &&
+                            !(
+                              ["faceoff", "decision", "tiebreaker"].includes(state.phase) &&
+                              Boolean(faceoffFirstTeam)
+                            )
+                          }
+                          onClick={() => reveal(index)}
+                          className={cx(
+                            "relative flex w-full items-center gap-4 rounded-xl border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-70",
+                            visible
+                              ? "border-emerald-800 bg-emerald-50"
+                              : "border-stone-200 bg-white hover:border-emerald-500"
+                          )}
+                        >
+                          <span
+                            className={cx(
+                              "grid size-8 shrink-0 place-items-center rounded-lg border text-sm",
+                              visible
+                                ? "border-emerald-800 bg-emerald-800 text-white"
+                                : "border-stone-100 bg-stone-100 text-stone-600"
+                            )}
+                          >
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span className="flex-1 text-sm font-semibold">{answer.text}</span>
+                          <span
+                            className={cx(
+                              "-my-3 -mr-4 grid w-16 shrink-0 self-stretch place-items-center rounded-r-xl border-l px-3 font-bold tabular-nums",
+                              visible
+                                ? "border-emerald-800 bg-emerald-800 text-white"
+                                : "border-stone-200 bg-stone-100 text-stone-700"
+                            )}
+                          >
+                            {visible ? <AnimatedNumber value={answer.points} padStart={2} /> : "-"}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div
+                    className={cx(
+                      "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/65 px-6 text-center text-white backdrop-blur-[1px] transition duration-300",
+                      state.phase === "waiting" ||
+                        (["faceoff", "tiebreaker"].includes(state.phase) && !faceoffFirstTeam)
+                        ? "scale-100 opacity-100"
+                        : "pointer-events-none scale-75 opacity-0"
+                    )}
+                  >
+                    {state.phase === "waiting" ? (
+                      <>
+                        <Clock3
+                          size={52}
+                          strokeWidth={1.7}
+                          className="text-emerald-200"
+                          aria-hidden="true"
+                        />
+                        <strong className="text-lg font-black">La ronda está lista</strong>
+                        <span className="max-w-sm text-xs font-bold text-white/80">
+                          Inicia la ronda para activar los pulsadores y mostrar la pregunta en la
+                          pantalla pública.
+                        </span>
+                        <Button
+                          loading={loadingAction === "start"}
+                          onClick={startRound}
+                          className="mt-2"
+                        >
+                          Iniciar ronda <ArrowRight size={16} aria-hidden="true" />
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Pointer
+                          size={88}
+                          strokeWidth={1.8}
+                          className="faceoff-lock-pointer absolute right-8 top-[40%] text-amber-300"
+                          aria-hidden="true"
+                        />
+                        <Lock size={48} strokeWidth={1.7} aria-hidden="true" />
+                        <strong className="text-sm font-black">Respuestas bloqueadas</strong>
+                        <span className="max-w-sm text-xs font-bold">
+                          Selecciona primero al equipo participante de forma manual o mediante los
+                          pulsadores.
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
           </div>
           <aside className="space-y-3">
             <section className="mt-7 flex items-stretch overflow-hidden rounded-2xl border border-stone-200 bg-white text-left">
