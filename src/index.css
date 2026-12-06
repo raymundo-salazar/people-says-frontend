@@ -799,6 +799,34 @@ button:not(:disabled) {
   will-change: top;
 }
 
+.public-display-waiting-dot {
+  animation: public-display-waiting-dot 1.4s ease-in-out infinite;
+  transform: scale(0.65);
+  opacity: 0.45;
+}
+
+.public-display-waiting-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.public-display-waiting-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes public-display-waiting-dot {
+  0%,
+  65%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.45;
+  }
+
+  30% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
 @keyframes public-display-heartfall {
   0% {
     top: -2rem;
