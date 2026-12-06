@@ -17,6 +17,10 @@ export type PublicDisplayState = {
   strikeLimit?: 3 | 5
   displayStrikes?: { blue: number; red: number }
   teams: [{ name: string; players: string[] }, { name: string; players: string[] }]
+  participantScores?: {
+    blue: Array<{ name: string; points: number }>
+    red: Array<{ name: string; points: number }>
+  }
 }
 
 export type PublicDisplayProps = {
@@ -83,6 +87,10 @@ export function PublicDisplay({
   preview = false,
 }: PublicDisplayProps) {
   const answerColumnRows = answers.length >= 7 ? 5 : Math.max(1, Math.ceil(answers.length / 2))
+  const participantScores = state.participantScores ?? {
+    blue: state.teams[0].players.map((name) => ({ name, points: 0 })),
+    red: state.teams[1].players.map((name) => ({ name, points: 0 })),
+  }
 
   return (
     <div
@@ -228,7 +236,7 @@ export function PublicDisplay({
         ) : (
           <>
             {state.phase === "final" && (
-              <section className="mx-auto w-full max-w-2xl rounded-2xl border border-white/20 bg-black/20 px-6 py-8 text-center shadow-lg">
+              <section className="mx-auto w-full max-w-7xl rounded-2xl border border-white/20 bg-black/20 px-4 py-6 text-center shadow-lg sm:px-8 sm:py-8">
                 <p className="text-xs font-black uppercase tracking-[.24em] text-amber-100/80">
                   Ronda {String(state.roundIndex + 1).padStart(2, "0")}
                 </p>
@@ -249,18 +257,30 @@ export function PublicDisplay({
                 <strong className="mt-1 block font-mono text-6xl font-black tabular-nums text-amber-300 sm:text-8xl">
                   +<AnimatedNumber value={roundPointsWon} padStart={2} />
                 </strong>
-                <div className="mt-8 grid grid-cols-2 gap-3 text-left">
-                  <div className="rounded-xl bg-blue-900/60 p-4">
-                    <p className="text-xs font-bold text-blue-100">{state.teams[0].name}</p>
-                    <strong className="mt-1 block font-mono text-3xl font-black tabular-nums text-white">
+                <div className="mt-8 grid gap-6 text-left md:grid-cols-2">
+                  <div className="public-display-team-score public-display-team-score-blue rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8">
+                    <p className="text-sm font-black uppercase tracking-wide text-blue-100">
+                      {state.teams[0].name}
+                    </p>
+                    <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
                       <AnimatedNumber value={blueScore} padStart={2} />
                     </strong>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
+                      Puntos
+                    </p>
+                    <ParticipantScoreList participants={participantScores.blue} />
                   </div>
-                  <div className="rounded-xl bg-red-900/60 p-4">
-                    <p className="text-xs font-bold text-red-100">{state.teams[1].name}</p>
-                    <strong className="mt-1 block font-mono text-3xl font-black tabular-nums text-white">
+                  <div className="public-display-team-score public-display-team-score-red rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8">
+                    <p className="text-sm font-black uppercase tracking-wide text-red-100">
+                      {state.teams[1].name}
+                    </p>
+                    <strong className="mt-2 block font-mono text-5xl font-black leading-none tabular-nums text-white sm:text-7xl">
                       <AnimatedNumber value={redScore} padStart={2} />
                     </strong>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
+                      Puntos
+                    </p>
+                    <ParticipantScoreList participants={participantScores.red} />
                   </div>
                 </div>
               </section>
@@ -511,6 +531,33 @@ export function PublicDisplay({
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function ParticipantScoreList({
+  participants,
+}: {
+  participants: Array<{ name: string; points: number }>
+}) {
+  return (
+    <div className="mt-6 border-t border-white/20 pt-4">
+      <p className="mb-3 text-[10px] font-black uppercase tracking-[.2em] text-white/55">
+        Puntos por participante
+      </p>
+      <div className="space-y-2">
+        {participants.map((participant) => (
+          <div
+            key={participant.name}
+            className="flex items-center justify-between gap-4 rounded-lg bg-black/20 px-3 py-2 text-sm"
+          >
+            <span className="truncate font-semibold text-white/85">{participant.name}</span>
+            <strong className="font-mono tabular-nums text-white">
+              <AnimatedNumber value={participant.points} padStart={2} />
+            </strong>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

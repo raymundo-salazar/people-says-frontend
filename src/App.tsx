@@ -120,6 +120,10 @@ type State = {
     firstIndex?: number
   }
   teams: [{ name: string; players: string[] }, { name: string; players: string[] }]
+  participantScores?: {
+    blue: Array<{ name: string; points: number }>
+    red: Array<{ name: string; points: number }>
+  }
   roundQuestions?: Array<{ roundIndex: number; questionId: number; prompt: string }>
   roundWinner?: "blue" | "red" | null
   roundPoints?: number
