@@ -237,10 +237,17 @@ export function PublicDisplay({
           <>
             {state.phase === "final" && (
               <section className="mx-auto w-full max-w-7xl rounded-2xl border border-white/20 bg-black/20 px-4 py-6 text-center shadow-lg sm:px-8 sm:py-8">
-                <p className="text-xs font-black uppercase tracking-[.24em] text-amber-100/80">
-                  Ronda {String(state.roundIndex + 1).padStart(2, "0")}
-                </p>
-                <p className="mt-4 text-xs font-bold uppercase tracking-widest text-white/60">
+                <div className="mb-8 flex justify-center">
+                  <div className="public-display-round-score relative flex min-h-24 min-w-32 items-center justify-center rounded-2xl px-5 py-2 text-center shadow-lg sm:min-w-36">
+                    <strong className="block font-mono text-4xl font-black leading-none tabular-nums tracking-tight text-white sm:text-5xl lg:text-6xl">
+                      +<AnimatedNumber value={roundPointsWon} padStart={2} />
+                    </strong>
+                    <p className="public-display-round-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em] sm:text-[10px]">
+                      PUNTOS
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs font-bold uppercase tracking-widest text-white/60">
                   Equipo ganador
                 </p>
                 <h1
@@ -251,14 +258,14 @@ export function PublicDisplay({
                 >
                   {roundWinnerName}
                 </h1>
-                <p className="mt-5 text-sm font-semibold uppercase tracking-widest text-white/60">
-                  Puntos ganados
-                </p>
-                <strong className="mt-1 block font-mono text-6xl font-black tabular-nums text-amber-300 sm:text-8xl">
-                  +<AnimatedNumber value={roundPointsWon} padStart={2} />
-                </strong>
                 <div className="mt-8 grid gap-6 text-left md:grid-cols-2">
-                  <div className="public-display-team-score public-display-team-score-blue rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8">
+                  <div
+                    className={cx(
+                      "public-display-team-score public-display-team-score-blue flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-blue-900/60 via-blue-700/40 to-blue-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
+                      roundWinner === "blue" &&
+                        "z-10 scale-[1.03] bg-blue-600 shadow-[0_0_42px_var(--team-shadow-blue-75)]"
+                    )}
+                  >
                     <p className="text-sm font-black uppercase tracking-wide text-blue-100">
                       {state.teams[0].name}
                     </p>
@@ -268,9 +275,23 @@ export function PublicDisplay({
                     <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
                       Puntos
                     </p>
-                    <ParticipantScoreList participants={participantScores.blue} />
+                    {roundWinner === "blue" && (
+                      <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
+                        GANADOR
+                      </span>
+                    )}
+                    <ParticipantScoreList
+                      className="mt-auto pb-8"
+                      participants={participantScores.blue}
+                    />
                   </div>
-                  <div className="public-display-team-score public-display-team-score-red rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8">
+                  <div
+                    className={cx(
+                      "public-display-team-score public-display-team-score-red flex min-h-80 flex-col rounded-2xl bg-gradient-to-br from-red-900/60 via-red-700/40 to-red-400/20 px-4 py-6 text-center shadow-[0_10px_34px_var(--theme-shadow-black-38)] backdrop-blur-sm sm:px-6 sm:py-8",
+                      roundWinner === "red" &&
+                        "z-10 scale-[1.03] bg-red-600 shadow-[0_0_42px_var(--team-shadow-red-75)]"
+                    )}
+                  >
                     <p className="text-sm font-black uppercase tracking-wide text-red-100">
                       {state.teams[1].name}
                     </p>
@@ -280,7 +301,15 @@ export function PublicDisplay({
                     <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-white/50">
                       Puntos
                     </p>
-                    <ParticipantScoreList participants={participantScores.red} />
+                    {roundWinner === "red" && (
+                      <span className="public-display-round-label public-display-team-turn-label whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[.14em]">
+                        GANADOR
+                      </span>
+                    )}
+                    <ParticipantScoreList
+                      className="mt-auto pb-8"
+                      participants={participantScores.red}
+                    />
                   </div>
                 </div>
               </section>
@@ -536,12 +565,14 @@ export function PublicDisplay({
 }
 
 function ParticipantScoreList({
+  className,
   participants,
 }: {
+  className?: string
   participants: Array<{ name: string; points: number }>
 }) {
   return (
-    <div className="mt-6 border-t border-white/20 pt-4">
+    <div className={cx("mt-6 border-t border-white/20 pt-4", className)}>
       <p className="mb-3 text-[10px] font-black uppercase tracking-[.2em] text-white/55">
         Puntos por participante
       </p>
