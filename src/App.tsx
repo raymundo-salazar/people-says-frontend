@@ -2970,9 +2970,11 @@ export default function App() {
                       )}
                     </div>
                     <span className="mt-1 inline-flex rounded-lg bg-stone-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-stone-600">
-                      {["faceoff", "tiebreaker", "decision"].includes(state.phase)
-                        ? "Enfrentamiento"
-                        : "Normal"}
+                      {state.phase === "waiting"
+                        ? "En espera"
+                        : ["faceoff", "tiebreaker", "decision"].includes(state.phase)
+                          ? "Enfrentamiento"
+                          : "Normal"}
                     </span>
                   </div>
                   <div className="w-px bg-stone-200" aria-hidden="true" />
